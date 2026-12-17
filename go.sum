@@ -34,8 +34,8 @@ github.com/aws/aws-sdk-go-v2/service/sts v1.56.1 h1:qPglvwzK4FOvCm8sZGNJboohdZEb
 github.com/aws/aws-sdk-go-v2/service/sts v1.56.1/go.mod h1:4ahSZmLh0i3JnZlNIe8n6JyJTul+3aHLvXvi8MHspVQ=
 github.com/aws/smithy-go v1.29.0 h1:Ab/tU0YZ/n8dgnbV9LOit9rB1HXhL8/yNVt4akZLasc=
 github.com/aws/smithy-go v1.29.0/go.mod h1:YE2RhdIuDbA5E5bTdciG9KrW3+TiEONeUWCqxX9i1Fc=
-golang.org/x/image v0.43.0 h1:FLxcP4ec2350nTfOC8ysKtqYSIFbk/QGjw1ZHNP4tsY=
-golang.org/x/image v0.43.0/go.mod h1:rrpelvGFt+kLPAjPM4HeWPgrl0FtafueU//e5N0qk/Q=
+golang.org/x/image v0.49.0 h1:Qtqdy1fMtVp/Lg1555q6Xv/m6KmImY62ehi5b+qsbxI=
+golang.org/x/image v0.49.0/go.mod h1:Z/n6QWDp5NMaE+pq/cGnoSYXTDNMrrvXbw32qa2azgM=
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405 h1:yhCVgyC4o1eVCa2tZl7eS0r+SDo693bJlVdllGtEeKM=
 gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8huTwlJQCZ016jof/cbN4VW5Yz0=
 gopkg.in/yaml.v3 v3.0.1 h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=
