@@ -512,6 +512,34 @@
     }
   });
 
+  /* ── External-change detection ──────────────────────── */
+  // The hidden #strip-version-poll element hits GET /version every 10 s.
+  // When the returned etag differs from the last-seen value we reload the
+  // strip (same trigger the undo handler uses), which causes syncActiveThumb
+  // to re-apply focus/selection from the surviving editor pane.
+  let lastVersionEtag = null;
+
+  document.addEventListener('htmx:afterRequest', (e) => {
+    if (!e.detail || !e.detail.requestConfig) return;
+    if (e.detail.requestConfig.path !== '/version') return;
+    if (!e.detail.successful) return;
+    let etag = null;
+    try {
+      const data = JSON.parse(e.detail.xhr.responseText);
+      etag = data.etag || null;
+    } catch (_) { return; }
+    if (lastVersionEtag === null) {
+      // First poll — just record the baseline; don't reload.
+      lastVersionEtag = etag;
+      return;
+    }
+    if (etag !== lastVersionEtag) {
+      lastVersionEtag = etag;
+      const strip = document.getElementById('strip');
+      if (strip && window.htmx) window.htmx.trigger(strip, 'load');
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
     initModeToggle();
     initToasts();

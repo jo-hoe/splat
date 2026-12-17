@@ -49,7 +49,12 @@ BIN_DIR      := bin
 BIN_NAME     := splat$(shell go env GOEXE)
 BIN          := $(BIN_DIR)/$(BIN_NAME)
 
-CONFIG       ?= config.yaml
+# CONFIG defaults to config.local.yaml when it exists (local dev), otherwise
+# config.yaml (Docker / CI). Override with: make run CONFIG=myconfig.yaml
+CONFIG       ?= $(if $(wildcard config.local.yaml),config.local.yaml,config.yaml)
+# DOCKER_CONFIG is always the committed config.yaml — it is mounted into the
+# container at /etc/splat/config.yaml and must use the Docker paths (/data, /cache).
+DOCKER_CONFIG ?= config.yaml
 PHOTOS_DIR   ?= ./photos
 CACHE_DIR    ?= ./cache
 
@@ -145,7 +150,7 @@ docker-build: ## Build the production container image
 
 docker-run: docker-build ## Run the container with the documented mounts
 	$(MKDIR_P) $(PHOTOS_DIR) $(CACHE_DIR)
-	docker run --rm -p 8080:8080 -v "$(CURDIR_FWD)/$(PHOTOS_DIR):/data:rw" -v "$(CURDIR_FWD)/$(CACHE_DIR):/cache:rw" -v "$(CURDIR_FWD)/$(CONFIG):/etc/splat/config.yaml:ro" $(DOCKER_IMAGE)
+	docker run --rm -p 8080:8080 -v "$(CURDIR_FWD)/$(PHOTOS_DIR):/data:rw" -v "$(CURDIR_FWD)/$(CACHE_DIR):/cache:rw" -v "$(CURDIR_FWD)/$(DOCKER_CONFIG):/etc/splat/config.yaml:ro" $(DOCKER_IMAGE)
 
 test-e2e: ## Run the Dockerized Playwright e2e suite (app + browser in compose)
 	docker compose -f docker-compose.test.yaml up --build --abort-on-container-exit --exit-code-from e2e
