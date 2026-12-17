@@ -95,6 +95,7 @@ func validateOptions(opts Options) error {
 func (s *Server) buildHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
+	mux.HandleFunc("GET /version", s.handleVersion)
 	mux.HandleFunc("GET /", s.handleIndex)
 	mux.HandleFunc("GET /strip", s.handleStrip)
 	mux.HandleFunc("GET /thumb/{key...}", s.handleThumb)
@@ -141,6 +142,8 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 		errCh <- nil
 	}()
+
+	fmt.Printf("splat running → http://localhost:%d/index.html\n", s.cfg.Server.Port)
 
 	select {
 	case <-ctx.Done():

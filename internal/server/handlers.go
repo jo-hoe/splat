@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"image"
 	"io"
 	"net/http"
@@ -33,6 +34,29 @@ const stripMaxLimit = 200
 func (s *Server) handleHealthz(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = io.WriteString(w, "ok")
+}
+
+// handleVersion returns a lightweight JSON object whose "etag" field changes
+// whenever the set of source images changes (files added, removed, or modified).
+// The frontend polls this endpoint to detect external filesystem changes and
+// trigger a strip reload when the etag differs from the last-seen value.
+//
+// The etag is an FNV-1a hash over all entry keys and their source ETags,
+// sorted alphabetically. It is cheap (no image reads) and stateless.
+func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
+	entries, err := s.source.List(r.Context())
+	if err != nil {
+		http.Error(w, fmt.Sprintf("list source: %v", err), http.StatusInternalServerError)
+		return
+	}
+	h := fnv.New64a()
+	for _, e := range entries {
+		_, _ = fmt.Fprintf(h, "%s|%s\n", e.Key, e.ETag)
+	}
+	etag := fmt.Sprintf("%016x", h.Sum64())
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache")
+	_ = json.NewEncoder(w).Encode(map[string]string{"etag": etag})
 }
 
 // handleIndex renders the full app shell.
@@ -71,13 +95,8 @@ func (s *Server) handleStrip(w http.ResponseWriter, r *http.Request) {
 		s.renderError(w, http.StatusInternalServerError, fmt.Sprintf("list source: %v", err))
 		return
 	}
-	end := offset + limit
-	if end > len(entries) {
-		end = len(entries)
-	}
-	if offset > len(entries) {
-		offset = len(entries)
-	}
+	end := min(offset+limit, len(entries))
+	offset = min(offset, len(entries))
 	view := stripView{
 		Entries:    make([]stripEntry, 0, end-offset),
 		NextOffset: end,

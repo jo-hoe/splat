@@ -38,6 +38,14 @@
            aria-label="Image preview strip">
   </section>
 
+  <!-- Polls /version every 10 s; app.js reloads the strip when the etag changes. -->
+  <div id="strip-version-poll"
+       aria-hidden="true"
+       hx-get="/version"
+       hx-trigger="every 10s"
+       hx-swap="none">
+  </div>
+
   <aside id="toasts" role="status" aria-live="polite"></aside>
 
   <dialog id="confirm-dialog">

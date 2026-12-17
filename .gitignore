@@ -8,6 +8,7 @@
 .env.local
 .env.*.local
 config.yaml
+config.local.yaml
 
 # Build
 /splat

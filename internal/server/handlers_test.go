@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"image/jpeg"
 	"image/png"
 	"net/http"
@@ -518,5 +519,58 @@ func TestApply_BadOp(t *testing.T) {
 	}
 	if !strings.Contains(rr.Body.String(), "Error:") {
 		t.Errorf("body missing 'Error:'\nbody=%s", rr.Body.String())
+	}
+}
+
+// TestVersion is the regression test for external-change detection.
+// It verifies that GET /version returns a stable etag when nothing changes,
+// and a different etag after a file is added to the source directory.
+func TestVersion(t *testing.T) {
+	srv, srcRoot := newTestServer(t)
+	h := srv.Handler()
+
+	parseEtag := func(rr *httptest.ResponseRecorder) string {
+		t.Helper()
+		if rr.Code != http.StatusOK {
+			t.Fatalf("version status = %d, want 200", rr.Code)
+		}
+		var resp map[string]string
+		if err := json.NewDecoder(rr.Body).Decode(&resp); err != nil {
+			t.Fatalf("decode version: %v", err)
+		}
+		etag, ok := resp["etag"]
+		if !ok || etag == "" {
+			t.Fatalf("version response missing 'etag' field: %v", resp)
+		}
+		return etag
+	}
+
+	// First call — baseline etag.
+	etag1 := parseEtag(do(t, h, http.MethodGet, "/version"))
+
+	// Second call with no changes — etag must be stable.
+	etag2 := parseEtag(do(t, h, http.MethodGet, "/version"))
+	if etag1 != etag2 {
+		t.Errorf("etag changed without file change: %q → %q", etag1, etag2)
+	}
+
+	// Add a new file to the source directory.
+	writePNG(t, filepath.Join(srcRoot, "new.png"), 4, 4)
+
+	// Third call — etag must differ from the baseline.
+	etag3 := parseEtag(do(t, h, http.MethodGet, "/version"))
+	if etag3 == etag1 {
+		t.Errorf("etag unchanged after adding a file: still %q", etag1)
+	}
+
+	// Remove the new file.
+	if err := os.Remove(filepath.Join(srcRoot, "new.png")); err != nil {
+		t.Fatalf("remove new.png: %v", err)
+	}
+
+	// Fourth call — etag must return to the original value.
+	etag4 := parseEtag(do(t, h, http.MethodGet, "/version"))
+	if etag4 != etag1 {
+		t.Errorf("etag after removal = %q, want original %q", etag4, etag1)
 	}
 }
