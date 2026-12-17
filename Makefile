@@ -156,6 +156,10 @@ test-e2e: ## Run the Dockerized Playwright e2e suite (app + browser in compose)
 	docker compose -f docker-compose.test.yaml up --build --abort-on-container-exit --exit-code-from e2e
 	docker compose -f docker-compose.test.yaml down -v
 
+test-e2e: ## Run the Dockerized Playwright e2e suite (app + browser in compose)
+	docker compose -f docker-compose.test.yaml up --build --abort-on-container-exit --exit-code-from e2e
+	docker compose -f docker-compose.test.yaml down -v
+
 # ----------------------------------------------------------------------------
 # Cleanup.
 
