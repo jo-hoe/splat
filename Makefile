@@ -55,8 +55,24 @@ CONFIG       ?= $(if $(wildcard config.local.yaml),config.local.yaml,config.yaml
 # DOCKER_CONFIG is always the committed config.yaml — it is mounted into the
 # container at /etc/splat/config.yaml and must use the Docker paths (/data, /cache).
 DOCKER_CONFIG ?= config.yaml
+# PHOTOS_DIR is the host directory holding your images; it is mounted onto
+# /data in the container (config source.local.root). Point it at wherever your
+# images actually live:
+#   make docker-run PHOTOS_DIR=D:/Photos/2026     (absolute path, used as-is)
+#   make docker-run PHOTOS_DIR=./some/subdir      (relative to the repo root)
+# An absolute path (leading "/" or a "X:/" drive letter) is passed straight to
+# the mount; anything else is resolved against the repo root.
 PHOTOS_DIR   ?= ./photos
-CACHE_DIR    ?= ./cache
+# Absolute if it starts with "/" (Unix) or contains ":/" (Windows drive, e.g.
+# D:/Photos). GNU make patterns only wildcard on "%", so the drive case is
+# detected with findstring rather than a pattern.
+photos_abs   := $(or $(filter /%,$(PHOTOS_DIR)),$(findstring :/,$(PHOTOS_DIR)))
+PHOTOS_MOUNT := $(if $(photos_abs),$(PHOTOS_DIR),$(CURDIR_FWD)/$(PHOTOS_DIR))
+# The thumbnail cache lives in a Docker-managed named volume, not a host bind
+# mount: a host mount is root-owned on creation and breaks writes for the
+# nonroot container uid (65532), which 500s every /thumb/* request. The cache
+# is disposable (regenerated on demand), so it does not need to live on the host.
+CACHE_VOLUME ?= splat-cache
 
 DOCKER_IMAGE ?= splat:dev
 
@@ -149,8 +165,8 @@ docker-build: ## Build the production container image
 	docker build -t $(DOCKER_IMAGE) .
 
 docker-run: docker-build ## Run the container with the documented mounts
-	$(MKDIR_P) $(PHOTOS_DIR) $(CACHE_DIR)
-	docker run --rm -p 8080:8080 -v "$(CURDIR_FWD)/$(PHOTOS_DIR):/data:rw" -v "$(CURDIR_FWD)/$(CACHE_DIR):/cache:rw" -v "$(CURDIR_FWD)/$(DOCKER_CONFIG):/etc/splat/config.yaml:ro" $(DOCKER_IMAGE)
+	$(MKDIR_P) "$(PHOTOS_MOUNT)"
+	docker run --rm -p 8080:8080 -v "$(PHOTOS_MOUNT):/data:rw" -v "$(CACHE_VOLUME):/cache:rw" -v "$(CURDIR_FWD)/$(DOCKER_CONFIG):/etc/splat/config.yaml:ro" $(DOCKER_IMAGE)
 
 test-e2e: ## Run the Dockerized Playwright e2e suite (app + browser in compose)
 	docker compose -f docker-compose.test.yaml up --build --abort-on-container-exit --exit-code-from e2e
